@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Photo Gallery</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* General Body Styles */
+        :root {
+            --bg-light: #f7fafc;
+            --text-light: #2d3748;
+            --card-bg-light: #ffffff;
+            --header-light: #1a202c;
+            --subheader-light: #4a5568;
+            --border-light: #e2e8f0;
+            --accent-color: #4f46e5;
+            
+            --icon-primary-light: #6366f1;
+            --icon-secondary-light: #c7d2fe;
+
+            --bg-dark: #111827;
+            --text-dark: #e2e8f0;
+            --card-bg-dark: #1f2937;
+            --sidebar-bg-dark: #1f2937;
+            --header-dark: #ffffff;
+            --subheader-dark: #9ca3af;
+            --border-dark: #374151;
+
+            --icon-primary-dark: #a5b4fc;
+            --icon-secondary-dark: #6366f1;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: var(--bg-light);
+            color: var(--text-light);
+            transition: background-color 0.3s, color 0.3s;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden; /* Prevent body scroll */
+        }
+
+        /* Dark mode styles */
+        body.dark-mode { background-color: var(--bg-dark); color: var(--text-dark); }
+        body.dark-mode nav { background-color: var(--card-bg-dark); border-bottom-color: var(--border-dark); }
+        body.dark-mode .nav-link { color: var(--text-dark); }
+        body.dark-mode #sidebar { background-color: var(--sidebar-bg-dark); border-right-color: var(--border-dark); }
+        body.dark-mode .sidebar-title { color: var(--header-dark); }
+        body.dark-mode .sidebar-link { color: var(--subheader-dark); }
+        body.dark-mode .sidebar-link:hover { background-color: #374151; color: var(--header-dark); }
+        body.dark-mode .sidebar-link.active { background-color: var(--accent-color); color: white; }
+        body.dark-mode .sidebar-link.active svg path { fill: white; }
+        body.dark-mode .sort-btn { background-color: #374151; color: var(--text-dark); }
+        body.dark-mode .sort-btn.active { background-color: var(--accent-color); color: white; }
+        body.dark-mode .gallery-item { background-color: var(--card-bg-dark); }
+        body.dark-mode .gallery-item h3 { color: var(--header-dark); }
+        body.dark-mode .gallery-item p { color: var(--subheader-dark); }
+        body.dark-mode .date-header { color: var(--header-dark); border-bottom-color: var(--border-dark); }
+        body.dark-mode header h1 { color: var(--header-dark); }
+        body.dark-mode header p { color: var(--subheader-dark); }
+        body.dark-mode #search-bar { background-color: #374151; color: #e2e8f0; border-color: var(--border-dark); }
+        body.dark-mode .action-btn { background-color: #374151; color: #e2e8f0; }
+        body.dark-mode #sidebar-toggle-btn { background-color: var(--card-bg-dark); color: #e2e8f0; }
+        body.dark-mode .mobile-overlay { background-color: rgba(0,0,0,0.5); }
+        body.dark-mode .modal-content { background-color: var(--card-bg-dark); }
+        body.dark-mode .sidebar-preview { background-color: var(--sidebar-bg-dark); border-top-color: var(--border-dark); }
+
+        /* Navbar Styles */
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 0 1rem; height: 64px; background-color: var(--card-bg-light); border-bottom: 1px solid var(--border-light); box-shadow: 0 2px 4px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; z-index: 900; flex-shrink: 0; }
+        .nav-left { display: flex; align-items: center; gap: 1rem; }
+        .nav-title { font-size: 1.5rem; font-weight: 700; color: var(--header-light); }
+        body.dark-mode .nav-title { color: var(--header-dark); }
+        .nav-links { display: none; gap: 1.5rem; }
+        .nav-link { text-decoration: none; color: var(--subheader-light); font-weight: 500; transition: color 0.2s; }
+        .nav-link:hover { color: var(--header-light); }
+        body.dark-mode .nav-link:hover { color: var(--header-dark); }
+        
+        /* Main Page Layout */
+        .page-layout { display: flex; flex-grow: 1; position: relative; overflow: hidden; }
+
+        /* Sidebar Styles */
+        #sidebar { 
+            background-color: var(--card-bg-light); 
+            display: flex; 
+            flex-direction: column; 
+            width: 280px; 
+            box-sizing: border-box; 
+            border-right: 1px solid var(--border-light); 
+            transition: transform 0.3s ease-in-out, width 0.3s ease-in-out; 
+            z-index: 1000; 
+            flex-shrink: 0;
+        }
+        .sidebar-content {
+            padding: 1.5rem; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 1.5rem; 
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+        .sidebar-title { font-size: 1.75rem; font-weight: 700; color: var(--header-light); padding: 0 0.5rem; white-space: nowrap; margin-bottom: 1rem; }
+        .sidebar-section { display: flex; flex-direction: column; gap: 0.75rem; border-top: 1px solid var(--border-light); padding-top: 1.5rem; }
+        body.dark-mode .sidebar-section { border-top-color: var(--border-dark); }
+        .sidebar-section h3 { font-size: 0.875rem; font-weight: 600; color: var(--subheader-light); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 0.5rem 0.5rem; }
+        .sidebar-link { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; color: var(--subheader-light); font-weight: 500; transition: all 0.2s; white-space: nowrap; border: none; background: none; width: 100%; text-align: left; font-size: 1rem; }
+        
+        .sidebar-link svg { width: 24px; height: 24px; flex-shrink: 0; }
+        .sidebar-link svg path { transition: fill 0.2s; }
+        .sidebar-link .icon-primary { fill: var(--icon-primary-light); }
+        .sidebar-link .icon-secondary { fill: var(--icon-secondary-light); }
+        body.dark-mode .sidebar-link .icon-primary { fill: var(--icon-primary-dark); }
+        body.dark-mode .sidebar-link .icon-secondary { fill: var(--icon-secondary-dark); }
+        
+        .sidebar-link span { transition: opacity 0.2s ease-in-out; }
+        .sidebar-link:hover { background-color: #f3f4f6; color: var(--header-light); }
+        .sidebar-link:hover .icon-primary, .sidebar-link:hover .icon-secondary { fill: var(--header-light); }
+        body.dark-mode .sidebar-link:hover .icon-primary, body.dark-mode .sidebar-link:hover .icon-secondary { fill: var(--header-dark); }
+
+        .sidebar-link.active { background-color: var(--accent-color); color: white; }
+        .sidebar-link.active .icon-primary, .sidebar-link.active .icon-secondary { fill: white; }
+        .sidebar-link.active:hover .icon-primary, .sidebar-link.active:hover .icon-secondary { fill: white; }
+        
+        #search-bar { width: 100%; padding: 0.75rem; border: 1px solid var(--border-light); border-radius: 0.5rem; font-size: 1rem; box-sizing: border-box; }
+        .sort-options { display: flex; gap: 0.5rem; }
+        .sort-btn { flex-grow: 1; padding: 0.5rem; border: none; border-radius: 0.375rem; background-color: #f3f4f6; cursor: pointer; font-weight: 500; }
+        .sort-btn.active { background-color: var(--accent-color); color: white; }
+
+        /* Sidebar Preview */
+        .sidebar-preview {
+            display: none;
+            padding: 1.5rem;
+            border-top: 2px solid var(--border-light);
+            flex-shrink: 0;
+        }
+        .sidebar-preview.active { display: block; }
+        .sidebar-preview img { width: 100%; border-radius: 0.5rem; margin-bottom: 1rem; }
+        .sidebar-preview h3 { margin: 0 0 0.25rem 0; }
+        .sidebar-preview p { margin: 0 0 1rem 0; font-size: 0.875rem; }
+        .sidebar-preview-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .action-btn { display: inline-block; padding: 0.5rem 1rem; background-color: #e5e7eb; color: #1a202c; text-decoration: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.8rem; transition: opacity 0.2s; }
+        .action-btn:hover { opacity: 0.8; }
+
+        /* Main Content Styles */
+        #main-content { padding: 2rem; flex-grow: 1; overflow-y: auto; }
+        #sidebar-toggle-btn { display: flex; align-items: center; justify-content: center; background: transparent; border: none; width: 40px; height: 40px; cursor: pointer; }
+        #sidebar-toggle-btn svg { width: 24px; height: 24px; stroke: var(--text-light); }
+        body.dark-mode #sidebar-toggle-btn svg { stroke: var(--text-dark); }
+        header { text-align: center; margin-bottom: 2rem; }
+        header h1 { font-size: 2.25rem; font-weight: 700; color: var(--header-light); }
+        header p { font-size: 1.125rem; color: var(--subheader-light); margin-top: 0.5rem; }
+
+        /* Gallery Grid & Date Headers */
+        .date-header { grid-column: 1 / -1; font-size: 1.5rem; font-weight: 600; margin: 2rem 0 1rem 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-light); }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+        .gallery-item { position: relative; background-color: var(--card-bg-light); border-radius: 0.5rem; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s; }
+        .gallery-item:hover { transform: scale(1.05); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); }
+        .gallery-item-img-link { display: block; cursor: pointer; position: relative; }
+        .gallery-item img { width: 100%; height: 14rem; object-fit: cover; display: block; background-color: #e2e8f0; }
+        .image-overlay { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(to top, rgba(0,0,0,0.7), transparent); padding: 2rem 1rem 0.5rem; box-sizing: border-box; color: white; font-size: 0.875rem; opacity: 0; transition: opacity 0.3s ease; }
+        .gallery-item:hover .image-overlay { opacity: 1; }
+        .gallery-content { padding: 1rem; }
+        .gallery-content h3 { font-size: 1.125rem; font-weight: 600; color: var(--header-light); margin: 0; }
+        .gallery-content p { font-size: 0.875rem; color: var(--subheader-light); margin-top: 0.25rem; margin-bottom: 0; }
+        .delete-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: rgba(0,0,0,0.5); border: none; border-radius: 50%; width: 32px; height: 32px; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; z-index: 10; }
+        .gallery-item:hover .delete-btn { opacity: 1; }
+        .delete-btn svg { width: 20px; height: 20px; }
+        
+        .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; }
+        
+        /* Responsive Sidebar Logic */
+        @media (max-width: 1023px) {
+            #sidebar { position: fixed; height: 100%; top: 0; left: 0; transform: translateX(-100%); }
+            .sidebar-open #sidebar { transform: translateX(0); }
+            .sidebar-open .mobile-overlay { display: block; }
+        }
+        @media (min-width: 768px) { .nav-links { display: flex; } }
+        @media (min-width: 1024px) {
+            #sidebar-toggle-btn { display: none; }
+            .page-layout.sidebar-collapsed #sidebar { width: 90px; }
+            .page-layout.sidebar-collapsed .sidebar-title, .page-layout.sidebar-collapsed .sidebar-section h3 { display: none; }
+            .page-layout.sidebar-collapsed .sidebar-link span { opacity: 0; width: 0; }
+            .page-layout.sidebar-collapsed .sidebar-link { justify-content: center; }
+            .page-layout.sidebar-collapsed #search-bar, .page-layout.sidebar-collapsed .sort-options { display: none; }
+            .page-layout.sidebar-collapsed .sidebar-preview { display: none; }
+        }
+
+        /* Modal Styles */
+        .modal { position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background-color: #fefefe; margin: auto; padding: 2rem; border: 1px solid #888; width: 90%; max-width: 400px; border-radius: 0.5rem; text-align: center; }
+        .modal-content h2 { margin-top: 0; }
+        .modal-actions { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; }
+        .modal-btn { padding: 0.75rem 1.5rem; border: none; border-radius: 0.375rem; font-weight: 600; cursor: pointer; }
+        #modal-confirm-btn { background-color: #dc2626; color: white; }
+        #modal-cancel-btn { background-color: #e5e7eb; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-left">
+            <button id="sidebar-toggle-btn" title="Toggle Sidebar">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+            </button>
+            <div class="nav-title">PhotoGallery</div>
+        </div>
+        <div class="nav-links">
+            <a href="#" class="nav-link">Home</a>
+            <a href="#" class="nav-link">About</a>
+            <a href="#" class="nav-link">Contact</a>
+        </div>
+    </nav>
+
+    <div class="page-layout">
+        <aside id="sidebar">
+            <div class="sidebar-content">
+                <div class="sidebar-title">Dashboard</div>
+                
+                <div class="sidebar-section">
+                    <h3>Filter</h3>
+                    <input type="text" id="search-bar" placeholder="Search photos...">
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>Sort</h3>
+                    <div class="sort-options">
+                        <button class="sort-btn active" data-sort="newest">Newest</button>
+                        <button class="sort-btn" data-sort="oldest">Oldest</button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section" id="filter-buttons">
+                    <h3>Categories</h3>
+                    <button class="sidebar-link filter-btn active" data-filter="all">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-secondary" d="M3 3H10V10H3V3Z"></path>
+                            <path class="icon-primary" d="M3 14H10V21H3V14Z"></path>
+                            <path class="icon-primary" d="M14 3H21V10H14V3Z"></path>
+                            <path class="icon-secondary" d="M14 14H21V21H14V14Z"></path>
+                        </svg>
+                        <span>All</span>
+                    </button>
+                    <button class="sidebar-link filter-btn" data-filter="nature">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-secondary" d="M17.5 11C17.5 13.4853 15.4853 15.5 13 15.5C10.5147 15.5 8.5 13.4853 8.5 11C8.5 8.51472 10.5147 6.5 13 6.5C15.4853 6.5 17.5 8.51472 17.5 11Z"></path>
+                            <path class="icon-primary" d="M3 19.5L7.5 13.5L11.5 16.5L16 10.5L21 19.5H3Z"></path>
+                        </svg>
+                        <span>Nature</span>
+                    </button>
+                    <button class="sidebar-link filter-btn" data-filter="city">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-secondary" d="M4 21H20"></path>
+                            <path class="icon-primary" d="M5 21V8L12.5 4L20 8V21H5Z"></path>
+                            <path class="icon-secondary" d="M15 21V14H10V21M10 12H15V9H10V12Z"></path>
+                        </svg>
+                        <span>City</span>
+                    </button>
+                    <button class="sidebar-link filter-btn" data-filter="animals">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-primary" d="M12 14C14.4853 14 16.5 11.9853 16.5 9.5C16.5 7.01472 14.4853 5 12 5C9.51472 5 7.5 7.01472 7.5 9.5C7.5 11.9853 9.51472 14 12 14Z"></path>
+                            <path class="icon-secondary" d="M5.5 19C6.88071 19 8 17.8807 8 16.5C8 15.1193 6.88071 14 5.5 14C4.11929 14 3 15.1193 3 16.5C3 17.8807 4.11929 19 5.5 19Z"></path>
+                            <path class="icon-secondary" d="M18.5 19C19.8807 19 21 17.8807 21 16.5C21 15.1193 19.8807 14 18.5 14C17.1193 14 16 15.1193 16 16.5C16 17.8807 17.1193 19 18.5 19Z"></path>
+                            <path class="icon-secondary" d="M12 20.5C13.3807 20.5 14.5 19.3807 14.5 18C14.5 16.6193 13.3807 15.5 12 15.5C10.6193 15.5 9.5 16.6193 9.5 18C9.5 19.3807 10.6193 20.5 12 20.5Z"></path>
+                        </svg>
+                        <span>Animals</span>
+                    </button>
+                    <button class="sidebar-link filter-btn" data-filter="architecture">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-secondary" d="M4 21V10C4 6.68629 6.68629 4 10 4H14C17.3137 4 20 6.68629 20 10V21"></path>
+                            <path class="icon-primary" d="M2 21H22"></path>
+                        </svg>
+                        <span>Architecture</span>
+                    </button>
+                    <button class="sidebar-link filter-btn" data-filter="uploads">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-primary" d="M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z"></path>
+                            <path class="icon-secondary" d="M20 21C20 16.5817 16.4183 13 12 13C7.58172 13 4 16.5817 4 21"></path>
+                        </svg>
+                        <span>My Uploads</span>
+                    </button>
+                </div>
+                <div class="sidebar-section">
+                    <h3>Actions</h3>
+                    <button class="sidebar-link" id="upload-btn">
+                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-primary" d="M12 15V3M12 3L8.5 6.5M12 3L15.5 6.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                            <path class="icon-secondary" d="M3 16C3 15.4477 3.44772 15 4 15H20C20.5523 15 21 15.4477 21 16V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V16Z"></path>
+                        </svg>
+                        <span>Upload Photo</span>
+                    </button>
+                    <input type="file" id="file-input" accept="image/*" style="display: none;">
+                    <button class="sidebar-link" id="theme-toggle-button">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path class="icon-primary" d="M21 12.79C20.8428 14.4922 20.2073 16.1157 19.1782 17.457C18.1492 18.7983 16.7698 19.8043 15.1952 20.3643C13.6206 20.9244 11.9213 21.0151 10.2745 20.624C8.62773 20.233 7.09886 19.3757 5.89951 18.1764C4.69018 16.9671 3.84277 15.4482 3.45166 13.7915C3.06055 12.1348 3.15124 10.4355 3.71128 8.86091C4.27131 7.28632 5.27727 5.9069 6.61858 4.87787C7.9599 3.84883 9.58344 3.21338 11.28 3.05"></path>
+                            <path class="icon-secondary" d="M16 5.5L16.5 7L18 7.5L16.5 8L16 9.5L15.5 8L14 7.5L15.5 7L16 5.5Z"></path>
+                            <path class="icon-secondary" d="M19 10L19.25 10.5L19.75 10.75L19.25 11L19 11.5L18.75 11L18.25 10.75L18.75 10.5L19 10Z"></path>
+                        </svg>
+                        <span>Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+            <div class="sidebar-preview">
+                <img id="preview-img" src="" alt="Preview">
+                <h3 id="preview-title"></h3>
+                <p id="preview-description"></p>
+                <div class="sidebar-preview-actions">
+                    <a href="#" id="download-btn" class="action-btn" download>Download</a>
+                    <a href="#" id="share-twitter-btn" class="action-btn" target="_blank">Twitter</a>
+                    <a href="#" id="share-facebook-btn" class="action-btn" target="_blank">Facebook</a>
+                    <a href="#" id="share-whatsapp-btn" class="action-btn" target="_blank">WhatsApp</a>
+                </div>
+            </div>
+        </aside>
+
+        <main id="main-content">
+            <header>
+                <h1>My Photo Gallery</h1>
+                <p>A collection of beautiful moments</p>
+            </header>
+
+            <div class="gallery-grid">
+                <!-- Images will be dynamically inserted here by JavaScript -->
+            </div>
+        </main>
+        <div class="mobile-overlay"></div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal">
+        <div class="modal-content">
+            <h2>Delete Photo?</h2>
+            <p>This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button id="modal-cancel-btn" class="modal-btn">Cancel</button>
+                <button id="modal-confirm-btn" class="modal-btn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const body = document.body;
+            const galleryGrid = document.querySelector('.gallery-grid');
+            
+            // --- INITIAL DATA ---
+            let galleryItemsData = [
+                { id: 1, category: 'nature', timestamp: 1724504820000, src: 'https://placehold.co/600x400/3498db/ffffff?text=Mountain+View', alt: 'Misty Mountains', title: 'Misty Mountains', description: 'Sunrise over the peaks' },
+                { id: 2, category: 'nature', timestamp: 1724501220000, src: 'https://placehold.co/600x400/e74c3c/ffffff?text=Ocean+Sunset', alt: 'Ocean Sunset', title: 'Ocean Sunset', description: 'Golden hour at the beach' },
+                { id: 3, category: 'nature', timestamp: 1724418000000, src: 'https://placehold.co/600x400/2ecc71/ffffff?text=Forest+Path', alt: 'Forest Trail', title: 'Forest Trail', description: 'A walk in the woods' },
+                { id: 4, category: 'city', timestamp: 1724414400000, src: 'https://placehold.co/600x400/9b59b6/ffffff?text=Cityscape', alt: 'City Lights', title: 'City Lights', description: 'The city that never sleeps' },
+                { id: 5, category: 'nature', timestamp: 1724328000000, src: 'https://placehold.co/600x400/f1c40f/ffffff?text=Desert+Dunes', alt: 'Desert Dunes', title: 'Desert Dunes', description: 'Golden sands under the sun' },
+                { id: 6, category: 'animals', timestamp: 1724324400000, src: 'https://placehold.co/600x400/1abc9c/ffffff?text=Wildlife', alt: 'Majestic Fox', title: 'Majestic Fox', description: 'In its natural habitat' },
+                { id: 7, category: 'architecture', timestamp: 1724238000000, src: 'https://placehold.co/600x400/34495e/ffffff?text=Architecture', alt: 'Modern Lines', title: 'Modern Lines', description: 'Architectural beauty' },
+                { id: 8, category: 'nature', timestamp: 1724234400000, src: 'https://placehold.co/600x400/e67e22/ffffff?text=Autumn+Leaves', alt: 'Autumn Colors', title: 'Autumn Colors', description: 'The beauty of the fall' },
+            ];
+
+            // --- DATE FORMATTING ---
+            function formatDate(timestamp) {
+                const date = new Date(parseInt(timestamp, 10));
+                return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            }
+
+            // --- SIDEBAR TOGGLE ---
+            const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+            const pageLayout = document.querySelector('.page-layout');
+            const mobileOverlay = document.querySelector('.mobile-overlay');
+            sidebarToggleBtn.addEventListener('click', () => {
+                if (window.innerWidth < 1024) {
+                    pageLayout.classList.toggle('sidebar-open');
+                } else {
+                    pageLayout.classList.toggle('sidebar-collapsed');
+                }
+            });
+            mobileOverlay.addEventListener('click', () => {
+                pageLayout.classList.remove('sidebar-open');
+            });
+
+            // --- THEME TOGGLER ---
+            const themeToggleButton = document.getElementById('theme-toggle-button');
+            function applySavedTheme() {
+                const savedTheme = localStorage.getItem('theme');
+                const themeToggleText = themeToggleButton.querySelector('span');
+                if (savedTheme === 'dark') {
+                    body.classList.add('dark-mode');
+                    themeToggleText.textContent = 'Light Mode';
+                } else {
+                    body.classList.remove('dark-mode');
+                    themeToggleText.textContent = 'Dark Mode';
+                }
+            }
+            themeToggleButton.addEventListener('click', () => {
+                body.classList.toggle('dark-mode');
+                const themeToggleText = themeToggleButton.querySelector('span');
+                if (body.classList.contains('dark-mode')) {
+                    localStorage.setItem('theme', 'dark');
+                    themeToggleText.textContent = 'Light Mode';
+                } else {
+                    localStorage.setItem('theme', 'light');
+                    themeToggleText.textContent = 'Dark Mode';
+                }
+            });
+
+            // --- UPLOAD FUNCTIONALITY ---
+            const uploadBtn = document.getElementById('upload-btn');
+            const fileInput = document.getElementById('file-input');
+            uploadBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const newImageSrc = e.target.result;
+                    const title = prompt("Enter a title for your photo:", "My Upload");
+                    const description = prompt("Enter a description:", "Uploaded from my device");
+                    const newItemData = {
+                        id: Date.now(),
+                        category: 'uploads',
+                        timestamp: Date.now(),
+                        src: newImageSrc,
+                        alt: title || 'Uploaded Image',
+                        title: title || 'Uploaded Image',
+                        description: description || ''
+                    };
+                    galleryItemsData.unshift(newItemData);
+                    renderGallery();
+                };
+                reader.readAsDataURL(file);
+                fileInput.value = '';
+            });
+
+            // --- DELETION ---
+            const deleteModal = document.getElementById('delete-modal');
+            const confirmDeleteBtn = document.getElementById('modal-confirm-btn');
+            const cancelDeleteBtn = document.getElementById('modal-cancel-btn');
+            let itemToDeleteId = null;
+
+            function handleDeleteClick(e) {
+                e.stopPropagation();
+                itemToDeleteId = parseInt(e.currentTarget.dataset.id, 10);
+                deleteModal.classList.add('active');
+            }
+
+            confirmDeleteBtn.addEventListener('click', () => {
+                if (itemToDeleteId) {
+                    galleryItemsData = galleryItemsData.filter(item => item.id !== itemToDeleteId);
+                    itemToDeleteId = null;
+                    renderGallery();
+                }
+                deleteModal.classList.remove('active');
+            });
+
+            cancelDeleteBtn.addEventListener('click', () => {
+                itemToDeleteId = null;
+                deleteModal.classList.remove('active');
+            });
+
+            // --- FILTER, SORT, and RENDER ---
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const searchBar = document.getElementById('search-bar');
+            const sortButtons = document.querySelectorAll('.sort-btn');
+
+            function renderGallery() {
+                // 1. Filter
+                const searchTerm = searchBar.value.toLowerCase();
+                const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+                let filteredData = galleryItemsData.filter(item => {
+                    const categoryMatch = activeFilter === 'all' || item.category === activeFilter;
+                    const searchMatch = item.title.toLowerCase().includes(searchTerm) || item.description.toLowerCase().includes(searchTerm);
+                    return categoryMatch && searchMatch;
+                });
+
+                // 2. Sort
+                const sortOrder = document.querySelector('.sort-btn.active').dataset.sort;
+                filteredData.sort((a, b) => {
+                    return sortOrder === 'newest' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp;
+                });
+
+                // 3. Group by date
+                const groupedByDate = filteredData.reduce((acc, item) => {
+                    const date = formatDate(item.timestamp);
+                    if (!acc[date]) {
+                        acc[date] = [];
+                    }
+                    acc[date].push(item);
+                    return acc;
+                }, {});
+
+                // 4. Render to DOM
+                galleryGrid.innerHTML = '';
+                for (const date in groupedByDate) {
+                    const dateHeader = document.createElement('h2');
+                    dateHeader.className = 'date-header';
+                    dateHeader.textContent = date;
+                    galleryGrid.appendChild(dateHeader);
+
+                    groupedByDate[date].forEach(item => {
+                        const newItem = document.createElement('div');
+                        newItem.className = 'gallery-item';
+                        newItem.innerHTML = `
+                            <a class="gallery-item-img-link" href="#" data-id="${item.id}">
+                                <img src="${item.src}" alt="${item.alt}">
+                                <div class="image-overlay">${formatDate(item.timestamp)}</div>
+                            </a>
+                            <div class="gallery-content"><h3>${item.title}</h3><p>${item.description}</p></div>
+                            <button class="delete-btn" data-id="${item.id}"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.134-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.067-2.09 1.02-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg></button>
+                        `;
+                        galleryGrid.appendChild(newItem);
+                    });
+                }
+                addEventListenersToItems();
+            }
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    renderGallery();
+                });
+            });
+            sortButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    sortButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    renderGallery();
+                });
+            });
+            searchBar.addEventListener('keyup', renderGallery);
+
+
+            // --- SIDEBAR PREVIEW ---
+            const sidebarPreview = document.querySelector('.sidebar-preview');
+            const previewImg = document.getElementById('preview-img');
+            const previewTitle = document.getElementById('preview-title');
+            const previewDescription = document.getElementById('preview-description');
+            const downloadBtn = document.getElementById('download-btn');
+            const shareTwitterBtn = document.getElementById('share-twitter-btn');
+            const shareFacebookBtn = document.getElementById('share-facebook-btn');
+            const shareWhatsappBtn = document.getElementById('share-whatsapp-btn');
+
+            function showPreview(item) {
+                previewImg.src = item.src;
+                previewTitle.textContent = item.title;
+                previewDescription.textContent = item.description;
+
+                downloadBtn.href = item.src;
+                downloadBtn.setAttribute('download', `${item.alt.replace(/\s+/g, '-') || 'photo'}.jpg`);
+                
+                const pageUrl = encodeURIComponent(window.location.href);
+                const shareText = encodeURIComponent(`Check out this photo: ${item.alt}`);
+                shareTwitterBtn.href = `https://twitter.com/intent/tweet?text=${shareText}&url=${pageUrl}`;
+                shareFacebookBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${pageUrl}`;
+                shareWhatsappBtn.href = `https://api.whatsapp.com/send?text=${shareText}%20${pageUrl}`;
+                
+                sidebarPreview.classList.add('active');
+            }
+            
+            function openPreview(e) {
+                e.preventDefault();
+                const clickedId = parseInt(e.currentTarget.dataset.id, 10);
+                const item = galleryItemsData.find(d => d.id === clickedId);
+                if (item) {
+                    showPreview(item);
+                }
+            }
+
+            function addEventListenersToItems() {
+                document.querySelectorAll('.gallery-item-img-link').forEach(link => link.addEventListener('click', openPreview));
+                document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', handleDeleteClick));
+            }
+
+            // --- INITIALIZATION ---
+            applySavedTheme();
+            renderGallery();
+        });
+    </script>
+
+</body>
+</html>
+

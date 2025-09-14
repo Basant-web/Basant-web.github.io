@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Dashboard</title>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts for a modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: #f3f4f6;
+            color: #374151;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        body.dark-mode {
+            background-color: #1f2937;
+            color: #e5e7eb;
+        }
+        .dashboard-wrapper {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+        .aside {
+            width: 256px;
+            padding: 24px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+            transition: background-color 0.3s;
+        }
+        body.dark-mode .aside {
+            background-color: #374151;
+        }
+        .aside-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4f46e5;
+            margin-bottom: 32px;
+        }
+        .nav-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            border-radius: 8px;
+            transition: background-color 0.2s, color 0.2s;
+            color: #4b5563;
+            text-decoration: none;
+        }
+        body.dark-mode .sidebar-link {
+            color: #fff; /* Text color in dark mode is now white */
+        }
+        .sidebar-link:hover {
+            background-color: #e5e7eb;
+        }
+        body.dark-mode .sidebar-link:hover {
+            background-color: #4b5563;
+        }
+        .sidebar-link i {
+            font-size: 20px;
+            margin-right: 16px;
+            color: #6366f1; /* Default light mode icon color */
+        }
+        body.dark-mode .sidebar-link i {
+            color: #6266f1; /* Non-active icons in dark mode are now purple */
+        }
+        /* Rule for active icons in dark mode, with higher specificity */
+        body.dark-mode .sidebar-link.active-link i {
+            color: #fff; /* Active icons are white in dark mode */
+        }
+        .sidebar-link.active-link {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            background-color: #4f46e5;
+            color: #fff;
+            font-weight: 600;
+        }
+        body.dark-mode .sidebar-link.active-link {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            background-color: #4f46e5;
+        }
+        /* The general active icon color remains for light mode */
+        .sidebar-link.active-link i {
+            color: #fff;
+        }
+        .main-content {
+            flex: 1 1 0%;
+            width: 100%;
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .content-section {
+            margin-bottom: 40px;
+            width: 100%;
+            box-sizing: border-box;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .section-title {
+            font-size: 30px;
+            font-weight: 700;
+            margin-bottom: 32px;
+            color: #1f2937;
+        }
+        body.dark-mode .section-title {
+            color: #e5e7eb;
+        }
+        .refresh-button {
+            padding: 12px 24px;
+            border-radius: 9999px;
+            background-color: #4f46e5;
+            color: #fff;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: none;
+            cursor: pointer;
+            margin-bottom: 24px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px; /* Added space between icon and text */
+        }
+        .refresh-button:hover {
+            background-color: #4338ca;
+        }
+        .metric-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        @media (min-width: 768px) {
+            .metric-cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (min-width: 1024px) {
+            .metric-cards-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        .metric-card {
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            background-color: #fff;
+            transition: background-color 0.3s;
+        }
+        body.dark-mode .metric-card {
+            background-color: #374151;
+        }
+        .metric-card-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .metric-icon {
+            font-size: 20px;
+            border-radius: 50%;
+            color: #fff;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .metric-icon.green { background-color: #22c55e; }
+        .metric-icon.blue { background-color: #3b82f6; }
+        .metric-icon.yellow { background-color: #eab308; }
+        .metric-icon.purple { background-color: #a855f7; }
+        .metric-label {
+            font-size: 14px;
+            color: #6b7280;
+            margin: 0 0 4px 0;
+        }
+        body.dark-mode .metric-label {
+            color: #9ca3af;
+        }
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2937; /* Default light mode color */
+        }
+        body.dark-mode .metric-value {
+            color: #e5e7eb; /* Default dark mode color */
+        }
+        /* Specific colors for growth rate, with higher specificity for dark mode */
+        .metric-value.green-text { color: #22c55e; }
+        .metric-value.red-text { color: #ef4444; }
+        .metric-value.gray-text { color: #6b7280; }
+
+        body.dark-mode .metric-value.green-text { color: #84cc16; } /* Brighter green for dark mode */
+        body.dark-mode .metric-value.red-text { color: #f87171; }   /* Brighter red for dark mode */
+        body.dark-mode .metric-value.gray-text { color: #9ca3af; } /* Ensure gray is also visible */
+
+        .charts-section {
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            background-color: #fff;
+            margin-bottom: 32px;
+            flex-grow: 1;
+        }
+        body.dark-mode .charts-section {
+            background-color: #374151;
+        }
+        .chart-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1f2937;
+        }
+        body.dark-mode .chart-title {
+            color: #e5e7eb;
+        }
+        canvas {
+            display: block;
+        }
+        .table-container {
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            overflow-x: auto;
+            background-color: #fff;
+            flex-grow: 1;
+        }
+        body.dark-mode .table-container {
+            background-color: #374151;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .min-w-full { min-width: 100%; }
+        .divide-y > * + * { border-top-width: 1px; }
+        .divide-gray-200 { border-color: #e5e7eb; }
+        body.dark-mode .divide-gray-200 {
+            border-color: #4b5563;
+        }
+        .table-header {
+            background-color: #f9fafb;
+        }
+        body.dark-mode .table-header {
+            background-color: #4b5563;
+        }
+        .table-header th {
+            padding: 12px 24px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #4b5563;
+            white-space: normal;
+            word-wrap: break-word;
+        }
+        body.dark-mode .table-header th {
+            color: #d1d5db;
+        }
+        .table-body tr {
+            transition: background-color 0.2s;
+        }
+        .table-body tr:hover {
+            background-color: #f9fafb;
+        }
+        body.dark-mode .table-body tr:hover {
+            background-color: #4b5563;
+        }
+        .table-body td {
+            padding: 16px 24px;
+            font-size: 14px;
+            color: #1f2937;
+            white-space: normal;
+            word-wrap: break-word;
+        }
+        body.dark-mode .table-body td {
+            color: #e5e7eb;
+        }
+        #customers .table-header th:nth-child(1),
+        #customers .table-body td:nth-child(1) { width: 10%; }
+        #customers .table-header th:nth-child(2),
+        #customers .table-body td:nth-child(2) { width: 25%; }
+        #customers .table-header th:nth-child(3),
+        #customers .table-body td:nth-child(3) { width: 35%; }
+        #customers .table-header th:nth-child(4),
+        #customers .table-body td:nth-child(4) { width: 15%; }
+        #customers .table-header th:nth-child(5),
+        #customers .table-body td:nth-child(5) { width: 15%; }
+        .table-body td.font-medium { font-weight: 500; }
+        .status-badge {
+            padding: 4px 8px;
+            display: inline-flex;
+            font-size: 12px;
+            line-height: 20px;
+            font-weight: 600;
+            border-radius: 9999px;
+        }
+        .status-badge.active { background-color: #d1fae5; color: #065f46; }
+        .status-badge.pending { background-color: #fef3c7; color: #b45309; }
+        .status-badge.inactive { background-color: #fee2e2; color: #991b1b; }
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 32px;
+        }
+        @media (min-width: 640px) {
+            .product-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (min-width: 1024px) {
+            .product-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        .product-card {
+            background-color: #fff;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        body.dark-mode .product-card {
+            background-color: #374151;
+        }
+        .product-image {
+            width: 200px;
+            height: 200px;
+            border-radius: 16px;
+            object-fit: cover;
+            margin-bottom: 16px;
+        }
+        .product-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 8px;
+        }
+        body.dark-mode .product-name {
+            color: #e5e7eb;
+        }
+        .product-price {
+            font-weight: 700;
+            font-size: 20px;
+            color: #4f46e5;
+        }
+        .tab-buttons-container {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .tab-button {
+            flex: 1;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: background-color 0.2s, color 0.2s;
+            background-color: #e5e7eb;
+            color: #374151;
+            border: none;
+            cursor: pointer;
+        }
+        body.dark-mode .tab-button {
+            background-color: #4b5563;
+            color: #e5e7eb;
+        }
+        .tab-button:hover {
+            background-color: #d1d5db;
+        }
+        body.dark-mode .tab-button:hover {
+            background-color: #6b7280;
+        }
+        .tab-button.active-tab {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            background-color: #4f46e5;
+            color: #fff;
+        }
+        body.dark-mode .tab-button.active-tab {
+            background-color: #6266f1; /* Active tab background is now purple in dark mode */
+            color: #fff; /* Active tab text is white in dark mode */
+        }
+        .settings-content {
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            background-color: #fff;
+            flex-grow: 1;
+        }
+        body.dark-mode .settings-content {
+            background-color: #374151;
+        }
+        .settings-card {
+            padding: 16px;
+            border-radius: 6px;
+            background-color: #f9fafb;
+            color: #4b5563;
+        }
+        body.dark-mode .settings-card {
+            background-color: #4b5563;
+            color: #d1d5db;
+        }
+        .settings-card h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1f2937;
+        }
+        body.dark-mode .settings-card h2 {
+            color: #e5e7eb;
+        }
+        .theme-toggle-label {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        .theme-toggle-input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .theme-toggle-slider {
+            width: 44px;
+            height: 24px;
+            background-color: #e5e7eb;
+            border-radius: 24px;
+            transition: background-color 0.4s;
+            position: relative;
+        }
+        .theme-toggle-slider:before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.4s;
+        }
+        .theme-toggle-input:checked + .theme-toggle-slider {
+            background-color: #4f46e5;
+        }
+        .theme-toggle-input:checked + .theme-toggle-slider:before {
+            transform: translateX(20px);
+        }
+        .hidden { display: none; }
+        
+        /* Styles for new customer controls */
+        .customer-controls {
+            margin-bottom: 24px;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        #customer-search-input {
+            flex-grow: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 14px;
+        }
+        body.dark-mode #customer-search-input {
+            background-color: #4b5563;
+            border-color: #6b7280;
+            color: #e5e7eb;
+        }
+        .delete-button {
+            padding: 6px 12px;
+            border-radius: 6px;
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .delete-button:hover {
+            background-color: #fecaca;
+        }
+        body.dark-mode .delete-button {
+            background-color: #7f1d1d;
+            color: #fecaca;
+        }
+        body.dark-mode .delete-button:hover {
+            background-color: #991b1b;
+        }
+        .clear-button {
+            padding: 12px 24px;
+            border-radius: 8px;
+            background-color: #6b7280;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .clear-button:hover {
+            background-color: #4b5563;
+        }
+        body.dark-mode .clear-button {
+            background-color: #9ca3af;
+        }
+        body.dark-mode .clear-button:hover {
+            background-color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <!-- Left Sidebar Navigation -->
+        <aside class="aside">
+            <div class="aside-title">Dashboard</div>
+            <nav class="nav-list">
+                <a href="#dashboard" class="sidebar-link" data-section="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#customers" class="sidebar-link" data-section="customers">
+                    <i class="fas fa-users"></i>
+                    <span>Customers</span>
+                </a>
+                <a href="#products" class="sidebar-link" data-section="products">
+                    <i class="fas fa-box-open"></i>
+                    <span>Products</span>
+                </a>
+                <a href="#reports" class="sidebar-link" data-section="reports">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="#settings" class="sidebar-link" data-section="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </aside>
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <p id="theme-status" style="font-size: 14px; text-align: right; margin-bottom: 16px; color: #6b7280;"></p>
+            <!-- Section: Dashboard -->
+            <section id="dashboard" class="content-section">
+                <h1 class="section-title">Dashboard</h1>
+                <div style="margin-bottom: 24px;">
+                    <button id="refresh-dashboard-btn" class="refresh-button">
+                        <i class="fas fa-sync-alt"></i> Refresh Data Now
+                    </button>
+                </div>
+                <div class="metric-cards-grid">
+                    <div class="metric-card">
+                        <div class="metric-card-content">
+                            <div class="metric-icon green"><i class="fas fa-dollar-sign"></i></div>
+                            <div>
+                                <p class="metric-label">Total Sales</p>
+                                <span id="total-sales" class="metric-value">...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card-content">
+                            <div class="metric-icon blue"><i class="fas fa-users"></i></div>
+                            <div>
+                                <p class="metric-label">New Users</p>
+                                <span id="new-users" class="metric-value">...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card-content">
+                            <div class="metric-icon yellow"><i class="fas fa-chart-line"></i></div>
+                            <div>
+                                <p class="metric-label">Growth Rate</p>
+                                <span id="growth-rate" class="metric-value">...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-card-content">
+                            <div class="metric-icon purple"><i class="fas fa-box"></i></div>
+                            <div>
+                                <p class="metric-label">Total Products</p>
+                                <span id="total-products" class="metric-value">...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="charts-section">
+                    <h2 class="chart-title">Real-time Revenue</h2>
+                    <canvas id="revenue-chart" style="width: 100%; height: 320px;"></canvas>
+                </div>
+            </section>
+            <!-- Section: Customers -->
+            <section id="customers" class="content-section hidden">
+                <h1 class="section-title">Customers</h1>
+                <div class="customer-controls">
+                    <input type="text" id="customer-search-input" placeholder="Search by name or email...">
+                    <button id="clear-search-btn" class="clear-button">Clear</button>
+                </div>
+                <div class="table-container">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="table-header">
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customer-table" class="table-body divide-y divide-gray-200">
+                            <!-- Customer Data will be dynamically inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <!-- Section: Products -->
+            <section id="products" class="content-section hidden">
+                <h1 class="section-title">Products</h1>
+                <div class="product-grid" id="product-grid">
+                    <!-- Product Cards will be dynamically inserted here -->
+                </div>
+            </section>
+            <!-- Section: Reports -->
+            <section id="reports" class="content-section hidden">
+                <h1 class="section-title">Reports</h1>
+                <div class="tab-buttons-container">
+                    <button id="monthly-report-btn" class="tab-button">
+                        Monthly Report
+                    </button>
+                    <button id="yearly-report-btn" class="tab-button">
+                        Yearly Report
+                    </button>
+                </div>
+                <div id="monthly-report-container" class="report-container">
+                    <div class="table-container">
+                        <h2 class="chart-title">Monthly Data</h2>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="table-header">
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Revenue</th>
+                                    <th>Customers</th>
+                                    <th>New Products</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-report-table" class="table-body divide-y divide-gray-200">
+                                <!-- Monthly report data will be dynamically inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="yearly-report-container" class="report-container hidden">
+                    <div class="table-container">
+                        <h2 class="chart-title">Yearly Data</h2>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="table-header">
+                                <tr>
+                                    <th>Year</th>
+                                    <th>Total Revenue</th>
+                                    <th>Customers</th>
+                                    <th>Products Sold</th>
+                                </tr>
+                            </thead>
+                            <tbody id="yearly-report-table" class="table-body divide-y divide-gray-200">
+                                <!-- Yearly report data will be dynamically inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <!-- Section: Settings -->
+            <section id="settings" class="content-section hidden">
+                <h1 class="section-title">Settings</h1>
+                <div class="settings-content">
+                    <div>
+                        <h2 class="settings-card-title">Theme</h2>
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: 6px; background-color: #f9fafb; color: #4b5563;">
+                            <span>Dark Mode</span>
+                            <label for="theme-toggle" class="theme-toggle-label">
+                                <input type="checkbox" id="theme-toggle" class="theme-toggle-input">
+                                <div class="theme-toggle-slider"></div>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <h2 class="settings-card-title">Account</h2>
+                        <div class="settings-card">
+                            Manage your profile and security settings.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script>
+        let dashboardIntervalId;
+        document.addEventListener('DOMContentLoaded', () => {
+            const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            const generateDynamicRevenueData = () => {
+                const numDataPoints = 12;
+                const data = [];
+                for (let i = 0; i < numDataPoints; i++) {
+                    data.push({
+                        time: new Date(new Date().getTime() - (numDataPoints - 1 - i) * 5 * 1000), // Simulate data over time
+                        revenue: getRandomInt(1500, 5000)
+                    });
+                }
+                return data;
+            };
+            const generateDynamicGrowthRate = () => getRandomInt(-5, 25);
+            const mockData = {
+                metrics: {
+                    totalSales: getRandomInt(100000, 250000),
+                    newUsers: getRandomInt(500, 1500),
+                    growthRate: generateDynamicGrowthRate(),
+                    totalProducts: getRandomInt(10, 50)
+                },
+                customers: [
+                    { id: 1001, name: 'Jane Doe', email: 'jane.doe@example.com', status: 'Active' },
+                    { id: 1002, name: 'John Smith', email: 'john.smith@example.com', status: 'Pending' },
+                    { id: 1003, name: 'Sarah Lee', email: 'sarah.lee@example.com', status: 'Inactive' },
+                    { id: 1004, name: 'David Chen', email: 'david.chen@example.com', status: 'Active' },
+                    { id: 1005, name: 'Emily White', email: 'emily.white@example.com', status: 'Active' },
+                ],
+                products: [
+                    { id: 1, name: 'Wireless Headphones', price: 199.99, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+1' },
+                    { id: 2, name: 'Smartwatch', price: 129.50, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+2' },
+                    { id: 3, name: 'Portable Charger', price: 35.00, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+3' },
+                    { id: 4, name: 'Bluetooth Speaker', price: 75.00, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+4' },
+                    { id: 5, name: 'Gaming Mouse', price: 59.99, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+5' },
+                    { id: 6, name: 'Mechanical Keyboard', price: 110.00, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+6' },
+                    { id: 7, name: 'USB-C Hub', price: 29.99, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+7' },
+                    { id: 8, name: 'Webcam 1080p', price: 89.00, image: 'https://placehold.co/200x200/4f46e5/ffffff?text=Product+8' },
+                ],
+                monthlyReportData: [
+                    { month: 'Jul 2024', revenue: getRandomInt(20000, 40000), customers: getRandomInt(100, 200), newProducts: getRandomInt(1, 5) },
+                    { month: 'Aug 2024', revenue: getRandomInt(20000, 40000), customers: getRandomInt(100, 200), newProducts: getRandomInt(1, 5) },
+                    { month: 'Sep 2024', revenue: getRandomInt(20000, 40000), customers: getRandomInt(100, 200), newProducts: getRandomInt(1, 5) },
+                ],
+                yearlyReportData: [
+                    { year: 2022, revenue: getRandomInt(100000, 250000), customers: getRandomInt(500, 1500), productsSold: getRandomInt(3000, 8000) },
+                    { year: 2023, revenue: getRandomInt(100000, 250000), customers: getRandomInt(500, 1500), productsSold: getRandomInt(3000, 8000) },
+                    { year: 2024, revenue: getRandomInt(100000, 250000), customers: getRandomInt(500, 1500), productsSold: getRandomInt(3000, 8000) },
+                ]
+            };
+
+            // Initialize revenue data for the chart
+            mockData.revenueData = generateDynamicRevenueData();
+
+            const themeToggle = document.getElementById('theme-toggle');
+            const body = document.body;
+            const themeStatus = document.getElementById('theme-status');
+
+            // Function to update the theme status text
+            function updateThemeStatus() {
+                if (body.classList.contains('dark-mode')) {
+                    themeStatus.textContent = 'Current Theme: Dark';
+                    themeStatus.style.color = '#9ca3af'; // Lighter color for dark mode text
+                } else {
+                    themeStatus.textContent = 'Current Theme: Light';
+                    themeStatus.style.color = '#6b7280'; // Darker color for light mode text
+                }
+            }
+
+            // Load saved theme from localStorage or detect system preference
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                body.classList.add('dark-mode');
+                themeToggle.checked = true;
+            } else {
+                body.classList.remove('dark-mode');
+                themeToggle.checked = false;
+            }
+            updateThemeStatus(); // Set initial theme status
+
+            // Event listener for theme toggle
+            themeToggle.addEventListener('change', () => {
+                if (themeToggle.checked) {
+                    body.classList.add('dark-mode');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    body.classList.remove('dark-mode');
+                    localStorage.setItem('theme', 'light');
+                }
+                updateThemeStatus(); // Update theme status after toggle
+                drawRevenueChart(); // Redraw chart to update colors
+            });
+
+            const navLinks = document.querySelectorAll('.sidebar-link');
+            const sections = document.querySelectorAll('.content-section');
+
+            // Function to refresh dashboard data
+            function refreshDashboardData() {
+                mockData.metrics.totalSales = getRandomInt(100000, 250000);
+                mockData.metrics.newUsers = getRandomInt(500, 1500);
+                mockData.metrics.growthRate = generateDynamicGrowthRate();
+                mockData.metrics.totalProducts = getRandomInt(10, 50);
+                mockData.revenueData = generateDynamicRevenueData(); // Regenerate revenue data
+                loadMetrics();
+                // Use requestAnimationFrame for smoother chart updates
+                requestAnimationFrame(() => {
+                    drawRevenueChart();
+                });
+            }
+
+            // Handle sidebar link clicks
+            const handleLinkClick = (link) => {
+                navLinks.forEach(l => l.classList.remove('active-link'));
+                link.classList.add('active-link');
+
+                sections.forEach(s => s.classList.add('hidden'));
+
+                const sectionId = link.getAttribute('data-section');
+                const targetSection = document.getElementById(sectionId);
+                if (targetSection) targetSection.classList.remove('hidden');
+
+                // Clear existing interval if switching from dashboard
+                if (dashboardIntervalId) {
+                    clearInterval(dashboardIntervalId);
+                    dashboardIntervalId = null;
+                }
+
+                if (sectionId === 'dashboard') {
+                    refreshDashboardData(); // Load initial data
+                    dashboardIntervalId = setInterval(refreshDashboardData, 5000); // Refresh every 5 seconds
+                } else if (sectionId === 'customers') {
+                    loadCustomers();
+                } else if (sectionId === 'products') {
+                    loadProducts();
+                } else if (sectionId === 'reports') {
+                    // Default to monthly report when reports section is opened
+                    loadMonthlyReport();
+                    document.getElementById('monthly-report-container').classList.remove('hidden');
+                    document.getElementById('yearly-report-container').classList.add('hidden');
+                    document.getElementById('monthly-report-btn').classList.add('active-tab');
+                    document.getElementById('yearly-report-btn').classList.remove('active-tab');
+                }
+            };
+
+            // Attach event listeners to sidebar links
+            navLinks.forEach(link => {
+                link.addEventListener('click', (event) => {
+                    event.preventDefault(); // Prevent default anchor link behavior
+                    handleLinkClick(link);
+                });
+            });
+
+            // Event listener for the refresh button
+            document.getElementById('refresh-dashboard-btn').addEventListener('click', refreshDashboardData);
+
+            // Set initial active link and load dashboard content
+            handleLinkClick(document.querySelector('[data-section="dashboard"]'));
+
+            // Reports section tab functionality
+            const monthlyReportBtn = document.getElementById('monthly-report-btn');
+            const yearlyReportBtn = document.getElementById('yearly-report-btn');
+            const monthlyReportContainer = document.getElementById('monthly-report-container');
+            const yearlyReportContainer = document.getElementById('yearly-report-container');
+            const tabButtons = document.querySelectorAll('.tab-button');
+
+            monthlyReportBtn.addEventListener('click', () => {
+                monthlyReportContainer.classList.remove('hidden');
+                yearlyReportContainer.classList.add('hidden');
+                tabButtons.forEach(btn => btn.classList.remove('active-tab'));
+                monthlyReportBtn.classList.add('active-tab');
+                loadMonthlyReport();
+            });
+
+            yearlyReportBtn.addEventListener('click', () => {
+                yearlyReportContainer.classList.remove('hidden');
+                monthlyReportContainer.classList.add('hidden');
+                tabButtons.forEach(btn => btn.classList.remove('active-tab'));
+                yearlyReportBtn.classList.add('active-tab');
+                loadYearlyReport();
+            });
+
+            // Function to load and display metric data
+            function loadMetrics() {
+                document.getElementById('total-sales').textContent = `$${mockData.metrics.totalSales.toLocaleString()}`;
+                document.getElementById('new-users').textContent = mockData.metrics.newUsers;
+
+                const growthRateElement = document.getElementById('growth-rate');
+                const growthRate = mockData.metrics.growthRate;
+                growthRateElement.textContent = `${growthRate > 0 ? '+' : ''}${growthRate}%`;
+
+                // Apply color based on growth rate
+                if (growthRate > 0) {
+                    growthRateElement.classList.remove('red-text', 'gray-text');
+                    growthRateElement.classList.add('green-text');
+                } else if (growthRate < 0) {
+                    growthRateElement.classList.remove('green-text', 'gray-text');
+                    growthRateElement.classList.add('red-text');
+                } else {
+                    growthRateElement.classList.remove('green-text', 'red-text');
+                    growthRateElement.classList.add('gray-text');
+                }
+
+                document.getElementById('total-products').textContent = mockData.metrics.totalProducts;
+            }
+
+            function loadCustomers(customerData = mockData.customers) {
+                const tbody = document.getElementById('customer-table');
+                tbody.innerHTML = '';
+                customerData.forEach(customer => {
+                    let statusClass = '';
+                    if (customer.status === 'Active') statusClass = 'active';
+                    else if (customer.status === 'Pending') statusClass = 'pending';
+                    else statusClass = 'inactive';
+
+                    const row = `
+                        <tr>
+                            <td class="font-medium">${customer.id}</td>
+                            <td>${customer.name}</td>
+                            <td>${customer.email}</td>
+                            <td>
+                                <span class="status-badge ${statusClass}">${customer.status}</span>
+                            </td>
+                            <td>
+                                <button class="delete-button" data-id="${customer.id}">
+                                    <i class="fas fa-trash-alt"></i> Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+            
+            const customerSearchInput = document.getElementById('customer-search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+            const customerTableBody = document.getElementById('customer-table');
+
+            customerSearchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const filteredCustomers = mockData.customers.filter(customer =>
+                    customer.name.toLowerCase().includes(searchTerm) ||
+                    customer.email.toLowerCase().includes(searchTerm)
+                );
+                loadCustomers(filteredCustomers);
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                customerSearchInput.value = '';
+                loadCustomers();
+            });
+
+            customerTableBody.addEventListener('click', (e) => {
+                const deleteButton = e.target.closest('.delete-button');
+                if (deleteButton) {
+                    const customerId = parseInt(deleteButton.getAttribute('data-id'));
+                    const customerToDelete = mockData.customers.find(c => c.id === customerId);
+
+                    if (confirm(`Are you sure you want to delete ${customerToDelete.name}?`)) {
+                        const customerIndex = mockData.customers.findIndex(customer => customer.id === customerId);
+                        if (customerIndex > -1) {
+                            mockData.customers.splice(customerIndex, 1);
+                            const currentSearchTerm = customerSearchInput.value.toLowerCase();
+                            if(currentSearchTerm) {
+                                const filteredCustomers = mockData.customers.filter(customer =>
+                                    customer.name.toLowerCase().includes(currentSearchTerm) ||
+                                    customer.email.toLowerCase().includes(currentSearchTerm)
+                                );
+                                loadCustomers(filteredCustomers);
+                            } else {
+                                loadCustomers();
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Function to load and display product data
+            function loadProducts() {
+                const productGrid = document.getElementById('product-grid');
+                productGrid.innerHTML = ''; // Clear previous data
+                mockData.products.forEach(product => {
+                    const card = `
+                        <div class="product-card">
+                            <img src="${product.image}" alt="${product.name}" class="product-image" onerror="this.onerror=null;this.src='https://placehold.co/200x200/cccccc/333333?text=Image+Missing';">
+                            <h4 class="product-name">${product.name}</h4>
+                            <span class="product-price">$${product.price.toFixed(2)}</span>
+                        </div>
+                    `;
+                    productGrid.innerHTML += card;
+                });
+            }
+
+            // Function to load and display monthly report data
+            function loadMonthlyReport() {
+                const tbody = document.getElementById('monthly-report-table');
+                tbody.innerHTML = ''; // Clear previous data
+                mockData.monthlyReportData.forEach(report => {
+                    const row = `
+                        <tr class="transition-colors duration-200 hover:bg-gray-50">
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'}; font-weight: 500;">${report.month}</td>
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'};">$${report.revenue.toLocaleString()}</td>
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'};">${report.customers}</td>
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'};">${report.newProducts}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            // Function to load and display yearly report data
+            function loadYearlyReport() {
+                const tbody = document.getElementById('yearly-report-table');
+                tbody.innerHTML = ''; // Clear previous data
+                mockData.yearlyReportData.forEach(report => {
+                    const row = `
+                        <tr class="transition-colors duration-200 hover:bg-gray-50">
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'}; font-weight: 500;">${report.year}</td>
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'};">$${report.revenue.toLocaleString()}</td>
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'};">${report.customers}</td>
+                            <td style="padding: 16px 24px; font-size: 14px; color: ${body.classList.contains('dark-mode') ? '#e5e7eb' : '#1f2937'};">${report.productsSold}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            // Chart drawing logic
+            const canvas = document.getElementById('revenue-chart');
+            const ctx = canvas.getContext('2d');
+
+            function drawRevenueChart() {
+                // Ensure canvas size is updated correctly for responsiveness
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+
+                // Exit if canvas dimensions are zero
+                if (canvas.width === 0 || canvas.height === 0) return;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
+
+                const data = mockData.revenueData;
+                const revenues = data.map(d => d.revenue);
+                const maxVal = Math.max(...revenues) * 1.1; // Add some padding to the max value
+
+                // Define padding and margins for the chart
+                const leftPadding = 60;
+                const rightPadding = 20;
+                const bottomMargin = 45; // Space for X-axis labels and axis title
+                const topMargin = 30;     // Space for Y-axis title
+
+                const drawableAreaWidth = canvas.width - leftPadding - rightPadding;
+                const drawableAreaHeight = canvas.height - bottomMargin - topMargin;
+
+                const startY = canvas.height - bottomMargin; // Y-coordinate for the X-axis
+
+                // Define colors based on theme
+                const lineColor = '#4f46e5';
+                const pointColor = '#4f46e5';
+                const isDarkMode = body.classList.contains('dark-mode');
+                const labelColor = isDarkMode ? '#a0aec0' : '#333333'; // Lighter labels for dark mode
+                const gridLineColor = isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.2)'; // Faint grid lines
+
+                // Draw Y-axis and labels
+                ctx.strokeStyle = labelColor;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(leftPadding - 5, topMargin);
+                ctx.lineTo(leftPadding - 5, startY);
+                ctx.stroke();
+
+                ctx.fillStyle = labelColor;
+                ctx.textAlign = 'right';
+                ctx.font = '12px Inter';
+
+                const numYLabels = 5;
+                for (let i = 0; i <= numYLabels; i++) {
+                    const yValue = (maxVal / numYLabels) * i;
+                    const yPos = startY - (yValue / maxVal) * drawableAreaHeight;
+                    ctx.fillText(`$${Math.round(yValue).toLocaleString()}`, leftPadding - 10, yPos + 4);
+
+                    // Draw horizontal grid lines
+                    ctx.beginPath();
+                    ctx.moveTo(leftPadding - 5, yPos);
+                    ctx.lineTo(canvas.width - rightPadding, yPos);
+                    ctx.strokeStyle = gridLineColor;
+                    ctx.stroke();
+                }
+
+                // Draw X-axis
+                ctx.beginPath();
+                ctx.moveTo(leftPadding - 5, startY);
+                ctx.lineTo(canvas.width - rightPadding, startY);
+                ctx.strokeStyle = labelColor;
+                ctx.stroke();
+
+                // Draw the line graph
+                ctx.beginPath();
+                ctx.strokeStyle = lineColor;
+                ctx.lineWidth = 2;
+
+                data.forEach((point, index) => {
+                    const x = leftPadding + (index / (data.length - 1)) * drawableAreaWidth;
+                    const y = startY - (point.revenue / maxVal) * drawableAreaHeight;
+
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                ctx.stroke();
+
+                // Draw data points and X-axis labels
+                data.forEach((point, index) => {
+                    const x = leftPadding + (index / (data.length - 1)) * drawableAreaWidth;
+                    const y = startY - (point.revenue / maxVal) * drawableAreaHeight;
+
+                    // Draw circles for data points
+                    ctx.beginPath();
+                    ctx.arc(x, y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = pointColor;
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff'; // White border for points
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // Draw X-axis labels (time)
+                    ctx.fillStyle = labelColor;
+                    ctx.textAlign = 'center';
+                    ctx.font = '10px Inter';
+                    const timeString = point.time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                    ctx.fillText(timeString, x, startY + 15);
+                });
+
+                // Add Y-axis title
+                ctx.fillStyle = labelColor;
+                ctx.textAlign = 'right';
+                ctx.font = '12px Inter';
+                ctx.fillText('Y-axis: Revenue', canvas.width - rightPadding, topMargin - 10);
+
+                // Add X-axis title
+                ctx.fillStyle = labelColor;
+                ctx.textAlign = 'right';
+                ctx.font = '12px Inter';
+                ctx.fillText('X-axis: Time', canvas.width - rightPadding, topMargin + 5);
+            }
+        });
+    </script>
+</body>
+</html>
